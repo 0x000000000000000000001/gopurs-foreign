@@ -33,16 +33,15 @@ func UnsafeReadPropImpl(f gopurs_runtime.Value, s gopurs_runtime.Value, key gopu
 	if value.Type == gopurs_runtime.TypeRecord && isStr {
 		m := gopurs_runtime.RecordToMap(value)
 		propVal, found = m[kStr]
-	} else if value.Type == gopurs_runtime.TypeArray {
-		arr := *(*[]gopurs_runtime.Value)(value.UnsafePtr)
+	} else if value.Type == gopurs_runtime.TypeArray || value.Type == gopurs_runtime.TypeIntArray {
 		var idx int
 		if key.Type == gopurs_runtime.TypeInt {
 			idx = int(key.IntVal)
 		} else if isStr {
 			idx, _ = strconv.Atoi(kStr)
 		}
-		if idx >= 0 && idx < len(arr) {
-			propVal = arr[idx]
+		if idx >= 0 && idx < gopurs_runtime.ArrayLength(value) {
+			propVal = gopurs_runtime.ArrayAccess(value, idx)
 			found = true
 		}
 	} else if value.Type == gopurs_runtime.TypeAny && value.UnsafePtr != nil && isStr {

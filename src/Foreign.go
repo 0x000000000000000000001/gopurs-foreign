@@ -19,8 +19,8 @@ func UnsafeReadBoolean(value any) bool {
 }
 
 func UnsafeReadArray(value gopurs_runtime.Value) []gopurs_runtime.Value {
-	if value.Type == gopurs_runtime.TypeArray {
-		return gopurs_runtime.Unbox[[]gopurs_runtime.Value](value)
+	if value.Type == gopurs_runtime.TypeArray || value.Type == gopurs_runtime.TypeIntArray {
+		return gopurs_runtime.ArrayValues(value)
 	}
 	// Reading an array inspects only its outer shape. Do not traverse or
 	// convert its children: they can include shared/cyclic native containers,
@@ -88,7 +88,7 @@ func TagOf(v gopurs_runtime.Value) gopurs_runtime.Value {
 	case gopurs_runtime.TypeBool: return gopurs_runtime.Str("Boolean")
 	case gopurs_runtime.TypeInt, gopurs_runtime.TypeFloat: return gopurs_runtime.Str("Number")
 	case gopurs_runtime.TypeString: return gopurs_runtime.Str("String")
-	case gopurs_runtime.TypeArray: return gopurs_runtime.Str("Array")
+	case gopurs_runtime.TypeArray, gopurs_runtime.TypeIntArray: return gopurs_runtime.Str("Array")
 	case gopurs_runtime.TypeFunc, gopurs_runtime.TypeFunc2, gopurs_runtime.TypeFunc3, 
 	     gopurs_runtime.TypeFunc4, gopurs_runtime.TypeFunc5, gopurs_runtime.TypeFunc6,
 	     gopurs_runtime.TypeFunc7, gopurs_runtime.TypeFunc8, gopurs_runtime.TypeFunc9,
@@ -152,7 +152,7 @@ func IsUndefined(v gopurs_runtime.Value) gopurs_runtime.Value {
 }
 
 func IsArray(v gopurs_runtime.Value) gopurs_runtime.Value {
-	if v.Type == gopurs_runtime.TypeArray {
+	if v.Type == gopurs_runtime.TypeArray || v.Type == gopurs_runtime.TypeIntArray {
 		return gopurs_runtime.Bool(true)
 	}
 	if v.Type == gopurs_runtime.TypeAny && v.UnsafePtr != nil {
@@ -185,9 +185,9 @@ func foreignDeepUnbox(v interface{}) interface{} {
 			return ""
 		case gopurs_runtime.TypeBool:
 			return val.IntVal != 0
-		case gopurs_runtime.TypeArray:
+		case gopurs_runtime.TypeArray, gopurs_runtime.TypeIntArray:
 			if val.UnsafePtr != nil {
-				arr := *(*[]gopurs_runtime.Value)(val.UnsafePtr)
+				arr := gopurs_runtime.ArrayValues(val)
 				res := make([]interface{}, len(arr))
 				for i, x := range arr {
 					res[i] = foreignJSONElement(x)
