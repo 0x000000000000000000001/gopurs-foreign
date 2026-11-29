@@ -195,6 +195,16 @@ func foreignDeepUnbox(v interface{}) interface{} {
 				return res
 			}
 			return []interface{}{}
+		case gopurs_runtime.TypeObject, gopurs_runtime.TypeObjectTable:
+			m := gopurs_runtime.AsObjectMap(val)
+			res := make(map[string]interface{}, len(m))
+			for k, x := range m {
+				unboxed := foreignDeepUnbox(x)
+				if unboxed != undefinedForJSON {
+					res[k] = unboxed
+				}
+			}
+			return res
 		case gopurs_runtime.TypeRecord, gopurs_runtime.TypeRecord0, gopurs_runtime.TypeRecord1, gopurs_runtime.TypeRecord2, gopurs_runtime.TypeRecord3, gopurs_runtime.TypeRecord4, gopurs_runtime.TypeRecord5, gopurs_runtime.TypeRecordData:
 			rec := gopurs_runtime.RecordToMap(val)
 			res := make(map[string]interface{})
