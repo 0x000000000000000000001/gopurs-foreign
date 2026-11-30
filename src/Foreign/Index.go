@@ -30,8 +30,13 @@ func UnsafeReadPropImpl(f gopurs_runtime.Value, s gopurs_runtime.Value, key gopu
 		isStr = true
 	}
 	
-	if value.Type == gopurs_runtime.TypeRecord && isStr {
+	if (value.Type == gopurs_runtime.TypeRecord || value.Type == gopurs_runtime.TypeRecord2Int32 || (value.Type >= gopurs_runtime.TypeRecord0 && value.Type <= gopurs_runtime.TypeRecordData)) && isStr {
 		m := gopurs_runtime.RecordToMap(value)
+		propVal, found = m[kStr]
+	} else if value.Type == gopurs_runtime.TypeObjectTable && value.UnsafePtr != nil && isStr {
+		propVal, found = (*gopurs_runtime.ObjectTable)(value.UnsafePtr).Lookup(kStr)
+	} else if value.Type == gopurs_runtime.TypeObject && isStr {
+		m := gopurs_runtime.AsObjectMap(value)
 		propVal, found = m[kStr]
 	} else if value.Type == gopurs_runtime.TypeArray || value.Type == gopurs_runtime.TypeIntArray || value.Type == gopurs_runtime.TypeInt32Array || value.Type == gopurs_runtime.TypeStringArray || value.Type == gopurs_runtime.TypeFloatArray {
 		var idx int
@@ -86,8 +91,15 @@ func unsafeHasOwnPropertyImpl(prop gopurs_runtime.Value, value gopurs_runtime.Va
 		isStr = true
 	}
 	
-	if value.Type == gopurs_runtime.TypeRecord && isStr {
+	if (value.Type == gopurs_runtime.TypeRecord || value.Type == gopurs_runtime.TypeRecord2Int32 || (value.Type >= gopurs_runtime.TypeRecord0 && value.Type <= gopurs_runtime.TypeRecordData)) && isStr {
 		m := gopurs_runtime.RecordToMap(value)
+		_, ok := m[kStr]
+		return gopurs_runtime.Bool(ok)
+	} else if value.Type == gopurs_runtime.TypeObjectTable && value.UnsafePtr != nil && isStr {
+		_, ok := (*gopurs_runtime.ObjectTable)(value.UnsafePtr).Lookup(kStr)
+		return gopurs_runtime.Bool(ok)
+	} else if value.Type == gopurs_runtime.TypeObject && isStr {
+		m := gopurs_runtime.AsObjectMap(value)
 		_, ok := m[kStr]
 		return gopurs_runtime.Bool(ok)
 	} else if value.Type == gopurs_runtime.TypeAny && value.UnsafePtr != nil && isStr {
