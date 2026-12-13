@@ -1,4 +1,4 @@
-package Foreign
+package foreign
 
 import (
 	"testing"

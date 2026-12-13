@@ -1,4 +1,4 @@
-package Foreign_Index
+package index
 
 import (
 	"reflect"

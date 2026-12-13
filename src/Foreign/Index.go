@@ -1,6 +1,7 @@
-package Foreign_Index
+package index
 
 import (
+	// Uses gopurs_runtime for Value, ObjectTable, RecordToMap, and array indexing fast paths.
 	"gopurs/output/gopurs_runtime"
 	"reflect"
 	"strconv"
@@ -16,10 +17,10 @@ func UnsafeReadPropImpl(f gopurs_runtime.Value, s gopurs_runtime.Value, key gopu
 	if value.Type == gopurs_runtime.TypeAny && value.UnsafePtr == nil {
 		return f
 	}
-	
+
 	var propVal gopurs_runtime.Value
 	found := false
-	
+
 	var kStr string
 	isStr := false
 	if key.Type == gopurs_runtime.TypeString {
@@ -29,7 +30,7 @@ func UnsafeReadPropImpl(f gopurs_runtime.Value, s gopurs_runtime.Value, key gopu
 		kStr = strconv.FormatInt(key.IntVal, 10)
 		isStr = true
 	}
-	
+
 	if (value.Type == gopurs_runtime.TypeRecord || value.Type == gopurs_runtime.TypeRecord2Int32 || (value.Type >= gopurs_runtime.TypeRecord0 && value.Type <= gopurs_runtime.TypeRecordData)) && isStr {
 		m := gopurs_runtime.RecordToMap(value)
 		propVal, found = m[kStr]
@@ -72,11 +73,11 @@ func UnsafeReadPropImpl(f gopurs_runtime.Value, s gopurs_runtime.Value, key gopu
 			}
 		}
 	}
-	
+
 	if !found {
 		propVal = gopurs_runtime.Value{Type: 0}
 	}
-	
+
 	return gopurs_runtime.Apply(s, propVal)
 }
 
@@ -90,7 +91,7 @@ func unsafeHasOwnPropertyImpl(prop gopurs_runtime.Value, value gopurs_runtime.Va
 		kStr = strconv.FormatInt(prop.IntVal, 10)
 		isStr = true
 	}
-	
+
 	if (value.Type == gopurs_runtime.TypeRecord || value.Type == gopurs_runtime.TypeRecord2Int32 || (value.Type >= gopurs_runtime.TypeRecord0 && value.Type <= gopurs_runtime.TypeRecordData)) && isStr {
 		m := gopurs_runtime.RecordToMap(value)
 		_, ok := m[kStr]

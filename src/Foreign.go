@@ -1,6 +1,7 @@
-package Foreign
+package foreign
 
 import (
+	// Uses gopurs_runtime for Value tag reflection, container unboxing, and IsForeignUndefined.
 	"gopurs/output/gopurs_runtime"
 	"reflect"
 )
@@ -47,24 +48,28 @@ func UnsafeReadNumber(value any) float64 {
 
 func TypeOf(v gopurs_runtime.Value) gopurs_runtime.Value {
 	switch v.Type {
-	case gopurs_runtime.TypeBool: return gopurs_runtime.Str("boolean")
-	case gopurs_runtime.TypeInt, gopurs_runtime.TypeFloat: return gopurs_runtime.Str("number")
-	case gopurs_runtime.TypeString: return gopurs_runtime.Str("string")
-	case gopurs_runtime.TypeFunc, gopurs_runtime.TypeFunc2, gopurs_runtime.TypeFunc3, 
-	     gopurs_runtime.TypeFunc4, gopurs_runtime.TypeFunc5, gopurs_runtime.TypeFunc6,
-	     gopurs_runtime.TypeFunc7, gopurs_runtime.TypeFunc8, gopurs_runtime.TypeFunc9,
-	     gopurs_runtime.TypeFunc10, gopurs_runtime.TypeFunc11, gopurs_runtime.TypeFunctionData:
+	case gopurs_runtime.TypeBool:
+		return gopurs_runtime.Str("boolean")
+	case gopurs_runtime.TypeInt, gopurs_runtime.TypeFloat:
+		return gopurs_runtime.Str("number")
+	case gopurs_runtime.TypeString:
+		return gopurs_runtime.Str("string")
+	case gopurs_runtime.TypeFunc, gopurs_runtime.TypeFunc2, gopurs_runtime.TypeFunc3,
+		gopurs_runtime.TypeFunc4, gopurs_runtime.TypeFunc5, gopurs_runtime.TypeFunc6,
+		gopurs_runtime.TypeFunc7, gopurs_runtime.TypeFunc8, gopurs_runtime.TypeFunc9,
+		gopurs_runtime.TypeFunc10, gopurs_runtime.TypeFunc11, gopurs_runtime.TypeFunctionData:
 		return gopurs_runtime.Str("function")
-	case 0: return gopurs_runtime.Str("undefined")
+	case 0:
+		return gopurs_runtime.Str("undefined")
 	default:
 		if v.Type == gopurs_runtime.TypeAny && v.UnsafePtr != nil {
 			val := *(*any)(v.UnsafePtr)
 			if val != nil {
 				rt := reflect.TypeOf(val)
 				if rt != nil {
-				if rt.Name() == "Date" {
-					return gopurs_runtime.Str("Date")
-				}
+					if rt.Name() == "Date" {
+						return gopurs_runtime.Str("Date")
+					}
 
 					switch rt.Kind() {
 					case reflect.String:
@@ -72,8 +77,8 @@ func TypeOf(v gopurs_runtime.Value) gopurs_runtime.Value {
 					case reflect.Bool:
 						return gopurs_runtime.Str("boolean")
 					case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
-					     reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
-					     reflect.Float32, reflect.Float64:
+						reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+						reflect.Float32, reflect.Float64:
 						return gopurs_runtime.Str("number")
 					}
 				}
@@ -85,16 +90,21 @@ func TypeOf(v gopurs_runtime.Value) gopurs_runtime.Value {
 
 func TagOf(v gopurs_runtime.Value) gopurs_runtime.Value {
 	switch v.Type {
-	case gopurs_runtime.TypeBool: return gopurs_runtime.Str("Boolean")
-	case gopurs_runtime.TypeInt, gopurs_runtime.TypeFloat: return gopurs_runtime.Str("Number")
-	case gopurs_runtime.TypeString: return gopurs_runtime.Str("String")
-	case gopurs_runtime.TypeArray, gopurs_runtime.TypeIntArray, gopurs_runtime.TypeInt32Array, gopurs_runtime.TypeStringArray, gopurs_runtime.TypeFloatArray: return gopurs_runtime.Str("Array")
-	case gopurs_runtime.TypeFunc, gopurs_runtime.TypeFunc2, gopurs_runtime.TypeFunc3, 
-	     gopurs_runtime.TypeFunc4, gopurs_runtime.TypeFunc5, gopurs_runtime.TypeFunc6,
-	     gopurs_runtime.TypeFunc7, gopurs_runtime.TypeFunc8, gopurs_runtime.TypeFunc9,
-	     gopurs_runtime.TypeFunc10, gopurs_runtime.TypeFunc11, gopurs_runtime.TypeFunctionData:
+	case gopurs_runtime.TypeBool:
+		return gopurs_runtime.Str("Boolean")
+	case gopurs_runtime.TypeInt, gopurs_runtime.TypeFloat:
+		return gopurs_runtime.Str("Number")
+	case gopurs_runtime.TypeString:
+		return gopurs_runtime.Str("String")
+	case gopurs_runtime.TypeArray, gopurs_runtime.TypeIntArray, gopurs_runtime.TypeInt32Array, gopurs_runtime.TypeStringArray, gopurs_runtime.TypeFloatArray:
+		return gopurs_runtime.Str("Array")
+	case gopurs_runtime.TypeFunc, gopurs_runtime.TypeFunc2, gopurs_runtime.TypeFunc3,
+		gopurs_runtime.TypeFunc4, gopurs_runtime.TypeFunc5, gopurs_runtime.TypeFunc6,
+		gopurs_runtime.TypeFunc7, gopurs_runtime.TypeFunc8, gopurs_runtime.TypeFunc9,
+		gopurs_runtime.TypeFunc10, gopurs_runtime.TypeFunc11, gopurs_runtime.TypeFunctionData:
 		return gopurs_runtime.Str("Function")
-	case 0: return gopurs_runtime.Str("Undefined")
+	case 0:
+		return gopurs_runtime.Str("Undefined")
 	default:
 		if v.Type == gopurs_runtime.TypeAny {
 			if v.UnsafePtr == nil {
@@ -121,8 +131,8 @@ func TagOf(v gopurs_runtime.Value) gopurs_runtime.Value {
 
 				switch rt.Kind() {
 				case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
-					 reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
-					 reflect.Float32, reflect.Float64:
+					reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+					reflect.Float32, reflect.Float64:
 					return gopurs_runtime.Str("Number")
 				}
 			}
@@ -236,9 +246,9 @@ func foreignDeepUnbox(v interface{}) interface{} {
 		}
 		return res
 	}
-	if mapGopurs, ok := v.(map[string]gopurs_runtime.Value); ok {
+	if mapForeign, ok := v.(map[string]gopurs_runtime.Value); ok {
 		res := make(map[string]interface{})
-		for k, x := range mapGopurs {
+		for k, x := range mapForeign {
 			unboxed := foreignDeepUnbox(x)
 			if unboxed != undefinedForJSON {
 				res[k] = unboxed

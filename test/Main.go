@@ -1,4 +1,4 @@
-package Test_Main
+package maintest
 
 type nativeText string
 type nativeFlag bool

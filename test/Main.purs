@@ -1,16 +1,44 @@
 module Test.Main where
 
 import Prelude
+import Control.Monad.Except (runExcept)
+import Data.Either (Either(..), isLeft, isRight)
+import Data.Identity (Identity)
+import Data.Maybe (isJust, isNothing)
 import Effect (Effect)
 import Effect.Console (log)
-import Foreign (Foreign, typeOf, tagOf, isNull, isUndefined, isArray, unsafeToForeign, unsafeFromForeign, readString, readBoolean, readNumber, readInt, readArray)
+import Foreign
+  ( Foreign
+  , ForeignError(..)
+  , isArray
+  , isNull
+  , isUndefined
+  , readArray
+  , readBoolean
+  , readChar
+  , readInt
+  , readNull
+  , readNullOrUndefined
+  , readNumber
+  , readString
+  , readUndefined
+  , renderForeignError
+  , tagOf
+  , typeOf
+  , unsafeFromForeign
+  , unsafeToForeign
+  )
+import Foreign.Index (class Index, hasOwnProperty, hasProperty, readIndex, readProp)
 import Test.Assert (assert)
-import Control.Monad.Except (runExcept)
-import Data.Either (Either(..), isRight, isLeft)
-import Foreign.Index (readIndex, readProp)
 
 -- These cross the ordinary FFI as opaque native Foreign values in Go.
 foreign import nativeValue :: String -> Foreign
+
+hasProp :: forall i. Index i Identity => i -> Foreign -> Boolean
+hasProp = hasProperty
+
+hasOwnProp :: forall i. Index i Identity => i -> Foreign -> Boolean
+hasOwnProp = hasOwnProperty
 
 main :: Effect Unit
 main = do
@@ -31,6 +59,7 @@ main = do
   assert $ tagOf (unsafeToForeign (\x -> x)) == "Function"
   assert $ tagOf (unsafeToForeign { a: 1 }) == "Object"
   assert $ tagOf (unsafeToForeign [ 1, 2, 3 ]) == "Array"
+  assert $ tagOf (nativeValue "null") == "Null"
 
   log "Testing isArray"
   assert $ isArray (unsafeToForeign [ 1, 2, 3 ]) == true
@@ -41,12 +70,28 @@ main = do
   log "Testing isNull and isUndefined"
   assert $ isNull (unsafeToForeign "hello") == false
   assert $ isNull (unsafeToForeign { a: 1 }) == false
+  assert $ isNull (nativeValue "null") == true
   assert $ isUndefined (unsafeToForeign "hello") == false
   assert $ isUndefined (unsafeToForeign { a: 1 }) == false
+  assert $ isUndefined (nativeValue "null") == false
 
-  log "Testing readString"
+  log "Testing readNull, readUndefined, readNullOrUndefined"
+  assert $ map isNothing (runExcept (readNull (nativeValue "null"))) == Right true
+  assert $ map isJust (runExcept (readNull (unsafeToForeign 1))) == Right true
+  assert $ map isJust (runExcept (readUndefined (nativeValue "null"))) == Right true
+  assert $ map isNothing (runExcept (readProp "missing" (nativeValue "object") >>= readUndefined)) == Right true
+  assert $ map isNothing (runExcept (readNullOrUndefined (nativeValue "null"))) == Right true
+  assert $ map isNothing (runExcept (readProp "missing" (nativeValue "object") >>= readNullOrUndefined)) == Right true
+  assert $ map isJust (runExcept (readNullOrUndefined (unsafeToForeign "ok"))) == Right true
+
+  log "Testing readString and readChar"
   assert $ isRight $ runExcept $ readString (unsafeToForeign "hello")
   assert $ isLeft $ runExcept $ readString (unsafeToForeign 42)
+  assert $ runExcept (readChar (unsafeToForeign "a")) == Right 'a'
+  assert $ runExcept (readChar (unsafeToForeign "é")) == Right 'é'
+  assert $ isLeft $ runExcept $ readChar (unsafeToForeign "")
+  assert $ isLeft $ runExcept $ readChar (unsafeToForeign "ab")
+  assert $ isLeft $ runExcept $ readChar (unsafeToForeign 42)
 
   log "Testing readBoolean"
   assert $ isRight $ runExcept $ readBoolean (unsafeToForeign true)
@@ -67,8 +112,14 @@ main = do
   assert $ isLeft $ runExcept $ readInt (unsafeToForeign "42")
 
   log "Testing readArray"
-  assert $ isRight $ runExcept $ readArray (unsafeToForeign [1, 2, 3])
+  assert $ isRight $ runExcept $ readArray (unsafeToForeign [ 1, 2, 3 ])
   assert $ isLeft $ runExcept $ readArray (unsafeToForeign 42)
+
+  log "Testing renderForeignError"
+  assert $ renderForeignError (ForeignError "boom") == "boom"
+  assert $ renderForeignError (TypeMismatch "String" "Number") == "Type mismatch: expected String, found Number"
+  assert $ renderForeignError (ErrorAtIndex 2 (ForeignError "bad")) == "Error at array index 2: bad"
+  assert $ renderForeignError (ErrorAtProperty "name" (ForeignError "missing")) == "Error at property \"name\": missing"
 
   log "Testing native Foreign readers"
   assert $ runExcept (readString (nativeValue "string")) == Right "hello"
@@ -121,7 +172,7 @@ main = do
     Right [ value ] -> (unsafeFromForeign value :: Int -> Int) 41 == 42
     _ -> false
 
-  log "Testing native Foreign indices"
+  log "Testing native Foreign indices and property membership"
   assert $ runExcept (readIndex 0 (nativeValue "array") >>= readString) == Right "hello"
   assert $ runExcept (readIndex 1 (nativeValue "array") >>= readBoolean) == Right true
   assert $ runExcept (readIndex 2 (nativeValue "array") >>= readInt) == Right 42
@@ -135,5 +186,15 @@ main = do
   assert $ runExcept (isUndefined <$> readIndex 0 (nativeValue "nilArray")) == Right true
   assert $ runExcept (isUndefined <$> readProp "not-an-index" (nativeValue "array")) == Right true
   assert $ runExcept (isUndefined <$> readProp "01" (nativeValue "array")) == Right true
+  assert $ hasProp "a" (unsafeToForeign { a: 1 }) == true
+  assert $ hasOwnProp "a" (unsafeToForeign { a: 1 }) == true
+  assert $ hasProp "b" (unsafeToForeign { a: 1 }) == false
+  assert $ hasOwnProp "b" (unsafeToForeign { a: 1 }) == false
+  assert $ hasProp "value" (nativeValue "object") == true
+  assert $ hasOwnProp "value" (nativeValue "object") == true
+  assert $ hasProp "missing" (nativeValue "object") == false
+  assert $ hasProp 0 (nativeValue "array") == true
+  assert $ hasProp 3 (nativeValue "array") == false
+  assert $ hasProp "a" (nativeValue "null") == false
 
   log "All tests passed"
